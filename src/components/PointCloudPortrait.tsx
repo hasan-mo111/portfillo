@@ -18,12 +18,26 @@ interface CloudPoints {
   vs: Float32Array;
   zs: Float32Array;
   ls: Float32Array;
-  ws: Float32Array;
-  cols: Uint8Array;
+  /** Bottom dissolve factor 0..1 (shrinks & dims points toward the crop edge) */
+  ds: Float32Array;
+  /** Rim light strength 0..1 (silhouette edge × horizontal gradient) */
+  rims: Float32Array;
+  /** Index into the graded colour palette */
+  palIdx: Uint16Array;
+  /** Graded colour palette (RGB triplets 0..255) */
+  palette: RGB[];
+  /** Indices of bright points that receive a subtle additive sparkle */
+  sparkles: Uint32Array;
 }
 
-const PALETTE_N = 18;
-const SPRITE_SIZE = 32;
+type RGB = [number, number, number];
+
+const CRISP_SIZE = 16;
+// Fraction of the sprite that stays fully solid (stops are fractions of gradient radius)
+const CRISP_SOLID_STOP = 0.7;
+// Solid core radius of a crisp dot sprite as a fraction of its drawn size (~0.3325)
+const CRISP_CORE_FRACTION = CRISP_SOLID_STOP * (CRISP_SIZE / 2 - 0.4) / CRISP_SIZE;
+const GLOW_SIZE = 32;
 const MAX_DPR = 2;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -33,72 +47,95 @@ const smoothstep = (e0: number, e1: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-type RGB = [number, number, number];
 const mix = (c1: RGB, c2: RGB, t: number): RGB => [
   lerp(c1[0], c2[0], t),
   lerp(c1[1], c2[1], t),
   lerp(c1[2], c2[2], t),
 ];
 
-/**
- * Pre-renders a small palette of soft additive glow sprites (deep blue -> cyan -> amber -> warm white).
- * Drawing these with `globalCompositeOperation = 'lighter'` creates the holographic look
- * much faster than drawing thousands of radial gradients per frame.
- */
-function buildSprites(): HTMLCanvasElement[] {
-  const sprites: HTMLCanvasElement[] = [];
-  const deep: RGB = [14, 68, 150];
-  const cyan: RGB = [56, 189, 248];
-  const amber: RGB = [251, 191, 36];
-  const white: RGB = [255, 247, 224];
-  const mint: RGB = [110, 231, 183];
+const rgba = (c: RGB, a: number) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 
-  for (let i = 0; i < PALETTE_N; i++) {
-    const l = i / (PALETTE_N - 1);
-    let col = mix(deep, cyan, clamp(0.15 + l * 1.35, 0, 1));
-    const warm = Math.pow(clamp((l - 0.5) / 0.42, 0, 1), 1.25);
-    col = mix(col, amber, warm * 0.82);
-    const hot = clamp((l - 0.9) / 0.1, 0, 1);
-    col = mix(col, white, hot * 0.6);
-    col = mix(col, mint, clamp((0.35 - l) / 0.35, 0, 1) * 0.35);
-
-    const off = document.createElement('canvas');
-    off.width = SPRITE_SIZE;
-    off.height = SPRITE_SIZE;
-    const o = off.getContext('2d');
-    if (!o) continue;
-
-    const half = SPRITE_SIZE / 2;
-    const g = o.createRadialGradient(half, half, 0, half, half, half);
-    const cstr = (c: RGB, a: number) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
-    const core = mix(col, [255, 255, 255], 0.55);
-    g.addColorStop(0, cstr(core, 1));
-    g.addColorStop(0.1, cstr(col, 1));
-    g.addColorStop(0.24, cstr(col, 0.5));
-    g.addColorStop(0.5, cstr(col, 0.12));
-    g.addColorStop(1, cstr(col, 0));
-    o.fillStyle = g;
-    o.fillRect(0, 0, SPRITE_SIZE, SPRITE_SIZE);
-    sprites.push(off);
-  }
-  return sprites;
+/** Crisp anti-aliased round dot used for the base point cloud (drawn with source-over). */
+function makeCrispSprite(col: RGB): HTMLCanvasElement {
+  const off = document.createElement('canvas');
+  off.width = CRISP_SIZE;
+  off.height = CRISP_SIZE;
+  const o = off.getContext('2d');
+  if (!o) return off;
+  const h = CRISP_SIZE / 2;
+  const grad = o.createRadialGradient(h, h, 0, h, h, h - 0.4);
+  grad.addColorStop(0, rgba(col, 1));
+  grad.addColorStop(CRISP_SOLID_STOP, rgba(col, 1));
+  grad.addColorStop(0.86, rgba(col, 0.9));
+  grad.addColorStop(1, rgba(col, 0));
+  o.fillStyle = grad;
+  o.fillRect(0, 0, CRISP_SIZE, CRISP_SIZE);
+  return off;
 }
 
+/** Soft additive glow sprite used for rim light, sparkles, ring and dust (drawn with lighter). */
+function makeGlowSprite(col: RGB): HTMLCanvasElement {
+  const off = document.createElement('canvas');
+  off.width = GLOW_SIZE;
+  off.height = GLOW_SIZE;
+  const o = off.getContext('2d');
+  if (!o) return off;
+  const h = GLOW_SIZE / 2;
+  const grad = o.createRadialGradient(h, h, 0, h, h, h);
+  const core = mix(col, [255, 255, 255], 0.55);
+  grad.addColorStop(0, rgba(core, 1));
+  grad.addColorStop(0.1, rgba(col, 1));
+  grad.addColorStop(0.24, rgba(col, 0.5));
+  grad.addColorStop(0.5, rgba(col, 0.13));
+  grad.addColorStop(1, rgba(col, 0));
+  o.fillStyle = grad;
+  o.fillRect(0, 0, GLOW_SIZE, GLOW_SIZE);
+  return off;
+}
+
+const CYAN: RGB = [56, 189, 248];
+const AMBER: RGB = [251, 191, 36];
+const ICE: RGB = [186, 230, 253];
+
 /**
- * Converts the real portrait photo into a 3D point cloud:
+ * Converts the real portrait photo into a 3D point cloud that stays faithful to the face:
  * 1. Draws the photo at low resolution and flood-fills the white studio background from the borders.
  * 2. Cleans the silhouette mask (hole plugging, speck removal, morphological closing on the torso).
- * 3. Gives every foreground pixel a pseudo-3D depth (head/torso ellipsoids + luminance micro-relief)
- *    and stores its luminance-mapped colour palette index.
+ * 3. Gives every foreground pixel a gentle pseudo-3D depth (head/torso ellipsoids + micro relief)
+ *    and keeps the real photo colours (slight cinematic grade, cool shadow lift, soft form shading).
  */
 function buildPoints(img: HTMLImageElement): CloudPoints | null {
-  const G = typeof window !== 'undefined' && window.innerWidth < 640 ? 100 : 112;
+  const small = typeof window !== 'undefined' && window.innerWidth < 640;
+  const G = small ? 102 : 122;
   const off = document.createElement('canvas');
   off.width = G;
   off.height = G;
   const o = off.getContext('2d', { willReadFrequently: true });
   if (!o) return null;
-  o.drawImage(img, 0, 0, G, G);
+
+  // Progressive anti-aliased downscale (halving steps) — a single big drawImage from the
+  // 693px photo aliases skin/hair texture into colour speckles, while halving keeps it clean.
+  let sw = img.naturalWidth || img.width || G;
+  let sh = img.naturalHeight || img.height || G;
+  let srcCanvas: HTMLImageElement | HTMLCanvasElement = img;
+  while (Math.max(sw, sh) > G * 2) {
+    const nw = Math.max(G, Math.round(sw / 2));
+    const nh = Math.max(G, Math.round(sh / 2));
+    const tmp = document.createElement('canvas');
+    tmp.width = nw;
+    tmp.height = nh;
+    const tc = tmp.getContext('2d');
+    if (!tc) return null;
+    tc.imageSmoothingEnabled = true;
+    tc.imageSmoothingQuality = 'high';
+    tc.drawImage(srcCanvas, 0, 0, nw, nh);
+    srcCanvas = tmp;
+    sw = nw;
+    sh = nh;
+  }
+  o.imageSmoothingEnabled = true;
+  o.imageSmoothingQuality = 'high';
+  o.drawImage(srcCanvas, 0, 0, sw, sh, 0, 0, G, G);
 
   let data: Uint8ClampedArray;
   try {
@@ -110,10 +147,7 @@ function buildPoints(img: HTMLImageElement): CloudPoints | null {
 
   const lum = new Float32Array(G * G);
   for (let i = 0; i < G * G; i++) {
-    const r = data[i * 4] / 255;
-    const g = data[i * 4 + 1] / 255;
-    const b = data[i * 4 + 2] / 255;
-    lum[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+    lum[i] = (0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2]) / 255;
   }
 
   // Flood fill near-white studio background from the borders
@@ -124,7 +158,7 @@ function buildPoints(img: HTMLImageElement): CloudPoints | null {
     const b = data[i * 4 + 2];
     const mx = Math.max(r, g, b);
     const mn = Math.min(r, g, b);
-    return mn > 246 && mx - mn < 20;
+    return mn > 250 && mx - mn < 8;
   };
   const queue: number[] = [];
   const push = (i: number) => {
@@ -152,8 +186,36 @@ function buildPoints(img: HTMLImageElement): CloudPoints | null {
     if (y < G - 1) push(i + G);
   }
 
+  // Hysteresis: expand the background by up to 2 cells into very bright, neutral AA fringe pixels
+  {
+    const nearWhite = (i: number) => {
+      const r = data[i * 4];
+      const g = data[i * 4 + 1];
+      const b = data[i * 4 + 2];
+      const mx = Math.max(r, g, b);
+      const mn = Math.min(r, g, b);
+      return mn > 232 && mx - mn < 16;
+    };
+    const add: number[] = [];
+    for (let pass = 0; pass < 2; pass++) {
+      add.length = 0;
+      for (let i = 0; i < G * G; i++) {
+        if (bg[i] || !nearWhite(i)) continue;
+        const y = (i / G) | 0;
+        const x = i % G;
+        let adj = false;
+        if (x > 0 && bg[i - 1]) adj = true;
+        else if (x < G - 1 && bg[i + 1]) adj = true;
+        else if (y > 0 && bg[i - G]) adj = true;
+        else if (y < G - 1 && bg[i + G]) adj = true;
+        if (adj) add.push(i);
+      }
+      for (let k = 0; k < add.length; k++) bg[add[k]] = 1;
+    }
+  }
+
   // Cleanup mask: plug small holes & drop isolated specks
-  const fg2 = new Uint8Array(G * G);
+  const fg = new Uint8Array(G * G);
   for (let y = 0; y < G; y++) {
     for (let x = 0; x < G; x++) {
       const i = y * G + x;
@@ -168,13 +230,13 @@ function buildPoints(img: HTMLImageElement): CloudPoints | null {
           if (!bg[ny * G + nx]) n++;
         }
       }
-      fg2[i] = !bg[i] || n / tot > 0.8 ? 1 : 0;
+      fg[i] = !bg[i] || n / tot > 0.8 ? 1 : 0;
     }
   }
   for (let y = 0; y < G; y++) {
     for (let x = 0; x < G; x++) {
       const i = y * G + x;
-      if (!fg2[i]) continue;
+      if (!fg[i]) continue;
       let n = 0;
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
@@ -185,35 +247,33 @@ function buildPoints(img: HTMLImageElement): CloudPoints | null {
           if (!bg[ny * G + nx]) n++;
         }
       }
-      if (n === 0) fg2[i] = 0;
+      if (n === 0) fg[i] = 0;
     }
   }
-  for (let i = 0; i < G * G; i++) bg[i] = fg2[i] ? 0 : 1;
 
-  // Morphological closing (dilate then erode) on the torso to seal thin gaps in the silhouette
-  const R = 3;
+  // Morphological closing (dilate then erode) on the torso to seal gaps in the white hoodie edge
+  const R = 2;
   const dil = new Uint8Array(G * G);
   for (let y = 0; y < G; y++) {
     for (let x = 0; x < G; x++) {
-      if (bg[y * G + x]) continue;
-      for (let dy = -R; dy <= R; dy++) {
-        for (let dx = -R; dx <= R; dx++) {
-          const ny = y + dy;
-          const nx = x + dx;
-          if (ny < 0 || ny >= G || nx < 0 || nx >= G) continue;
-          dil[ny * G + nx] = 1;
-        }
+      if (!fg[y * G + x]) continue;
+      const y0 = Math.max(0, y - R);
+      const y1 = Math.min(G - 1, y + R);
+      const x0 = Math.max(0, x - R);
+      const x1 = Math.min(G - 1, x + R);
+      for (let ny = y0; ny <= y1; ny++) {
+        for (let nx = x0; nx <= x1; nx++) dil[ny * G + nx] = 1;
       }
     }
   }
-  const vBody = 0.28;
+  const mask = new Uint8Array(fg);
   for (let y = 0; y < G; y++) {
-    const v = (y / (G - 1)) * 2 - 1;
-    if (v < vBody) continue;
+    const vRaw = (y / (G - 1)) * 2 - 1;
+    if (vRaw < 0.24) continue;
     for (let x = 0; x < G; x++) {
       const i = y * G + x;
       if (!dil[i]) {
-        bg[i] = 1;
+        mask[i] = 0;
         continue;
       }
       let all = true;
@@ -228,97 +288,243 @@ function buildPoints(img: HTMLImageElement): CloudPoints | null {
           }
         }
       }
-      bg[i] = all ? 0 : 1;
+      mask[i] = all ? 1 : 0;
     }
   }
 
-  // Coarse smoothed luminance field to drive gentle 3D relief
-  const B = 4;
-  const CS = Math.ceil(G / B);
-  const coarse = new Float32Array(CS * CS);
-  for (let cy = 0; cy < CS; cy++) {
-    for (let cx = 0; cx < CS; cx++) {
-      let s = 0;
-      let n = 0;
-      for (let y = cy * B; y < Math.min(G, (cy + 1) * B); y++) {
-        for (let x = cx * B; x < Math.min(G, (cx + 1) * B); x++) {
-          const i = y * G + x;
-          if (!bg[i]) {
-            s += lum[i];
-            n++;
-          }
-        }
-      }
-      coarse[cy * CS + cx] = n ? s / n : 0;
+  // Silhouette edge detection for the rim light
+  const edge = new Uint8Array(G * G);
+  for (let y = 0; y < G; y++) {
+    for (let x = 0; x < G; x++) {
+      const i = y * G + x;
+      if (!mask[i]) continue;
+      if (x > 0 && !mask[i - 1]) edge[i] = 1;
+      else if (x < G - 1 && !mask[i + 1]) edge[i] = 1;
+      else if (y > 0 && !mask[i - G]) edge[i] = 1;
+      else if (y < G - 1 && !mask[i + G]) edge[i] = 1;
     }
   }
-  const smoothL = (x: number, y: number) => {
-    const fx = x / B - 0.5;
-    const fy = y / B - 0.5;
-    const x0 = clamp(Math.floor(fx), 0, CS - 1);
-    const y0 = clamp(Math.floor(fy), 0, CS - 1);
-    const x1 = Math.min(CS - 1, x0 + 1);
-    const y1 = Math.min(CS - 1, y0 + 1);
-    const tx = clamp(fx - x0, 0, 1);
-    const ty = clamp(fy - y0, 0, 1);
-    const a = coarse[y0 * CS + x0];
-    const b = coarse[y0 * CS + x1];
-    const c = coarse[y1 * CS + x0];
-    const d = coarse[y1 * CS + x1];
-    return lerp(lerp(a, b, tx), lerp(c, d, tx), ty);
-  };
+
+  // Edge-preserving (bilateral-ish) colour smoothing at grid resolution — removes photo/skin noise
+  // before quantization so the dot-matrix reads clean instead of confetti-like.
+  const sr = new Float32Array(G * G);
+  const sg = new Float32Array(G * G);
+  const sb = new Float32Array(G * G);
+  const sigma2 = 2 * 0.13 * 0.13;
+  for (let y = 0; y < G; y++) {
+    for (let x = 0; x < G; x++) {
+      const i = y * G + x;
+      if (!mask[i]) continue;
+      const l0 = lum[i];
+      let tw = 0;
+      let tr = 0;
+      let tg = 0;
+      let tb = 0;
+      for (let dy = -2; dy <= 2; dy++) {
+        const ny = y + dy;
+        for (let dx = -2; dx <= 2; dx++) {
+          const nx = x + dx;
+          if (ny < 0 || ny >= G || nx < 0 || nx >= G) continue;
+          const j = ny * G + nx;
+          if (!mask[j]) continue;
+          const dl = lum[j] - l0;
+          let wgt = Math.exp(-(dl * dl) / sigma2);
+          if (dx === 0 && dy === 0) wgt *= 1.6;
+          tw += wgt;
+          tr += data[j * 4] * wgt;
+          tg += data[j * 4 + 1] * wgt;
+          tb += data[j * 4 + 2] * wgt;
+        }
+      }
+      if (tw > 0) {
+        sr[i] = tr / tw / 255;
+        sg[i] = tg / tw / 255;
+        sb[i] = tb / tw / 255;
+      } else {
+        sr[i] = data[i * 4] / 255;
+        sg[i] = data[i * 4 + 1] / 255;
+        sb[i] = data[i * 4 + 2] / 255;
+      }
+    }
+  }
 
   const us: number[] = [];
   const vs: number[] = [];
   const zs: number[] = [];
   const ls: number[] = [];
-  const ws: number[] = [];
-  const cols: number[] = [];
+  const ds: number[] = [];
+  const rims: number[] = [];
+  const rawR: number[] = [];
+  const rawG: number[] = [];
+  const rawB: number[] = [];
+  const sparkles: number[] = [];
 
   for (let y = 0; y < G; y++) {
     for (let x = 0; x < G; x++) {
       const i = y * G + x;
-      if (bg[i]) continue;
-      const u = (x / (G - 1)) * 2 - 1;
-      const v = (y / (G - 1)) * 2 - 1;
-      const l = lum[i];
-      const lsm = smoothL(x, y);
+      if (!mask[i]) continue;
 
-      // Pseudo-3D depth: ellipsoid for the head, broad ellipsoid for the shoulders/torso
-      const dH = Math.hypot((u + 0.05) / 0.52, (v + 0.24) / 0.62);
-      const zH = dH < 1 ? 0.42 * Math.sqrt(1 - dH * dH) : 0;
-      const dT = Math.hypot((u + 0.08) / 1.0, (v - 0.95) / 0.95);
-      const zT = (dT < 1 ? 0.24 * Math.sqrt(1 - dT * dT) : 0) + 0.04;
-      const w = smoothstep(0.12, 0.34, v);
-      const micro = ((lsm - 0.56) * 0.3 + (l - 0.55) * 0.08) * (1 - w * 0.75);
-      const z = zH * (1 - w) + zT * w + micro;
+      const xn = x / (G - 1);
+      const yn = y / (G - 1);
+      const u = xn * 2 - 1;
+      const v = yn * 2 - 1;
+      const l = clamp(0.299 * sr[i] + 0.587 * sg[i] + 0.114 * sb[i], 0, 1);
 
-      us.push((u - 0.03) * 0.94);
-      vs.push(v * 0.95 - 0.02);
+      // Pseudo-3D depth: head ellipsoid (matches the face in the photo) + gentle torso ellipsoid
+      const hx = (xn - 0.455) / 0.255;
+      const hy = (yn - 0.295) / 0.335;
+      const dH = Math.hypot(hx, hy);
+      const zH = dH < 1 ? 0.175 * Math.sqrt(1 - dH * dH) : 0;
+      const tx = (xn - 0.46) / 0.5;
+      const ty = (yn - 0.98) / 0.55;
+      const dT = Math.hypot(tx, ty);
+      const zT = dT < 1 ? 0.07 * Math.sqrt(1 - dT * dT) : 0;
+      const w = smoothstep(0.33, 0.58, yn);
+      const z = zH * (1 - w) + zT * w + 0.016 * (l - 0.5);
+
+      // Soft form shading from the ellipsoid normals (light from upper-left)
+      const hz = Math.sqrt(Math.max(0, 1 - Math.min(0.999, dH * dH)));
+      const shH = Math.max(0, -hx * 0.38 - hy * 0.5 + hz * 0.78);
+      const tz = Math.sqrt(Math.max(0, 1 - Math.min(0.999, dT * dT)));
+      const shT = Math.max(0, -tx * 0.38 - ty * 0.5 + tz * 0.78);
+      const shade = clamp(0.9 + 0.2 * (shH * (1 - w) + shT * w), 0.84, 1.1);
+
+      // Natural, noise-free colours from the edge-preserving bilateral pass:
+      // gentle saturation, a touch of cool lift in the deepest shadows, soft highlight knee,
+      // plus soft torso dimming so the face stays the focus.
+      let cr = l + (sr[i] - l) * 1.1;
+      let cg = l + (sg[i] - l) * 1.1;
+      let cb = l + (sb[i] - l) * 1.1;
+      cr = (cr - 0.5) * 1.05 + 0.5;
+      cg = (cg - 0.5) * 1.05 + 0.5;
+      cb = (cb - 0.5) * 1.05 + 0.5;
+      const dim = (1 - 0.18 * smoothstep(0.18, 0.85, v)) * shade;
+      const soft = (x: number) => (x > 0.86 ? 0.86 + (x - 0.86) * 0.8 : x);
+      cr = clamp(soft(clamp(cr * dim, 0, 1)), 0, 1);
+      cg = clamp(soft(clamp(cg * dim, 0, 1)), 0, 1);
+      cb = clamp(soft(clamp(cb * dim, 0, 1)), 0, 1);
+
+      // Deterministic tiny jitter (less on the face so likeness stays sharp)
+      const hsh = (Math.imul(x + 1, 374761393) + Math.imul(y + 1, 668265263)) | 0;
+      const jx = ((hsh & 1023) / 1023 - 0.5) * 2;
+      const jy = (((hsh >> 10) & 1023) / 1023 - 0.5) * 2;
+      const cell = 2 / (G - 1);
+      const jit = yn < 0.38 ? 0.04 : 0.14;
+      const pu = (u + jx * cell * jit) * 0.95;
+      const pv = (v + jy * cell * jit) * 0.95;
+
+      // Bottom dissolve so the cropped photo edge fades into particles instead of a hard box
+      const fade = smoothstep(0.84, 1, yn);
+      const dis = 1 - 0.85 * fade;
+      // Sparse deterministic dropout in the dissolve zone creates a particle-dissolve edge
+      const dropHash = ((hsh >>> 12) & 1023) / 1023;
+      if (fade > 0.02 && dropHash < fade * 0.5) continue;
+
+      // Rim light amount (stronger toward the left/right silhouette)
+      const rim = edge[i] ? clamp((Math.abs(u) - 0.25) / 0.75, 0, 1) : 0;
+
+      const idx = us.length;
+      us.push(pu);
+      vs.push(pv);
       zs.push(z);
       ls.push(l);
-      const bodyDim = 1 - 0.36 * smoothstep(0.22, 0.95, v);
-      ws.push(bodyDim * clamp(0.62 + 0.38 * (0.5 + 0.5 * Math.cos(u * 1.4)), 0.55, 1));
-      cols.push(Math.round(l * (PALETTE_N - 1)));
+      ds.push(dis);
+      rims.push(rim);
+      rawR.push(cr);
+      rawG.push(cg);
+      rawB.push(cb);
+
+      if (l > 0.8 && dis > 0.5 && (hsh & 31) === 0) sparkles.push(idx);
     }
   }
 
-  if (us.length === 0) return null;
+  const n = us.length;
+  if (n === 0) return null;
+
+  // Adaptive k-means colour palette (smooth gradients, no coarse per-channel quantization banding)
+  const K = Math.min(n, small ? 80 : 144);
+  const order = Array.from({ length: n }, (_, i) => i);
+  const lumArr = new Float32Array(n);
+  for (let i = 0; i < n; i++) lumArr[i] = 0.299 * rawR[i] + 0.587 * rawG[i] + 0.114 * rawB[i];
+  order.sort((a, b) => lumArr[a] - lumArr[b]);
+  const centR = new Float32Array(K);
+  const centG = new Float32Array(K);
+  const centB = new Float32Array(K);
+  for (let k = 0; k < K; k++) {
+    const idx = order[Math.min(n - 1, Math.floor(((k + 0.5) / K) * n))];
+    centR[k] = rawR[idx];
+    centG[k] = rawG[idx];
+    centB[k] = rawB[idx];
+  }
+  const palIdxArr = new Uint16Array(n);
+  const sumR = new Float64Array(K);
+  const sumG = new Float64Array(K);
+  const sumB = new Float64Array(K);
+  const cnt = new Uint32Array(K);
+  const ITERS = 6;
+  for (let iter = 0; iter < ITERS; iter++) {
+    sumR.fill(0);
+    sumG.fill(0);
+    sumB.fill(0);
+    cnt.fill(0);
+    for (let i = 0; i < n; i++) {
+      const r = rawR[i];
+      const g = rawG[i];
+      const b = rawB[i];
+      let best = 0;
+      let bestD = Infinity;
+      for (let k = 0; k < K; k++) {
+        const dr = r - centR[k];
+        const dg = g - centG[k];
+        const db = b - centB[k];
+        const d = dr * dr * 0.3 + dg * dg * 0.59 + db * db * 0.11;
+        if (d < bestD) {
+          bestD = d;
+          best = k;
+        }
+      }
+      palIdxArr[i] = best;
+      sumR[best] += r;
+      sumG[best] += g;
+      sumB[best] += b;
+      cnt[best]++;
+    }
+    for (let k = 0; k < K; k++) {
+      const c = cnt[k];
+      if (c > 0) {
+        centR[k] = sumR[k] / c;
+        centG[k] = sumG[k] / c;
+        centB[k] = sumB[k] / c;
+      }
+    }
+  }
+  const palette: RGB[] = [];
+  for (let k = 0; k < K; k++) {
+    palette.push([
+      Math.round(clamp(centR[k], 0, 1) * 255),
+      Math.round(clamp(centG[k], 0, 1) * 255),
+      Math.round(clamp(centB[k], 0, 1) * 255),
+    ]);
+  }
+
   return {
     us: Float32Array.from(us),
     vs: Float32Array.from(vs),
     zs: Float32Array.from(zs),
     ls: Float32Array.from(ls),
-    ws: Float32Array.from(ws),
-    cols: Uint8Array.from(cols),
+    ds: Float32Array.from(ds),
+    rims: Float32Array.from(rims),
+    palIdx: palIdxArr,
+    palette,
+    sparkles: Uint32Array.from(sparkles),
   };
 }
 
 /**
  * Interactive holographic 3D point-cloud portrait.
- * - Renders the point cloud on Canvas 2D with additive glow sprites.
- * - Idle 3D rotation + cursor parallax + pointer drag to rotate (touch supports horizontal drag while keeping vertical page scroll).
- * - Respects prefers-reduced-motion (static frame), pauses off-screen / hidden tab, caps DPR for performance.
+ * - Renders crisp graded photo-coloured points (source-over) + additive rim/sparkle glow.
+ * - Gentle 3D depth + idle sway + cursor parallax + pointer drag + arrow keys.
+ * - Respects prefers-reduced-motion (static frame), pauses off-screen / hidden tab, caps DPR.
  * - Falls back to the real photo if canvas/pixel access is unavailable.
  */
 export const PointCloudPortrait: React.FC<PointCloudPortraitProps> = ({
@@ -347,16 +553,27 @@ export const PointCloudPortrait: React.FC<PointCloudPortraitProps> = ({
 
     let disposed = false;
     let points: CloudPoints | null = null;
-    let sprites: HTMLCanvasElement[] = [];
+    let crispSprites: HTMLCanvasElement[] = [];
+    let glowCyan: HTMLCanvasElement | null = null;
+    let glowAmber: HTMLCanvasElement | null = null;
+    let glowIce: HTMLCanvasElement | null = null;
     let raf = 0;
     let buildTimer = 0;
     let visible = true;
     let isReady = false;
     let lastDraw = 0;
+    let lastTime = 4200;
+    // Reusable per-frame projection scratch buffers (allocated once the cloud exists)
+    let projX: Float32Array | null = null;
+    let projY: Float32Array | null = null;
+    let projSc: Float32Array | null = null;
+
+    const isSmall = window.innerWidth < 640;
+    const frameGap = isSmall ? 30 : 16;
 
     // Interaction state
-    let baseYaw = 0.05;
-    let basePitch = 0.02;
+    let baseYaw = 0;
+    let basePitch = 0;
     let targetHoverX = 0;
     let targetHoverY = 0;
     let hoverX = 0;
@@ -388,21 +605,22 @@ export const PointCloudPortrait: React.FC<PointCloudPortraitProps> = ({
     };
 
     const draw = (t: number) => {
-      if (!points || !sprites.length || size.w === 0 || size.h === 0) return;
+      if (!points || !crispSprites.length || !glowCyan || !glowAmber || !glowIce) return;
+      if (size.w === 0 || size.h === 0) return;
       const { w, h, dpr } = size;
       const idle = !reduced;
-      const yaw = baseYaw + (idle ? Math.sin(t * 0.00042) * 0.24 : 0) + hoverX * 0.26;
-      const pitch = basePitch + (idle ? Math.sin(t * 0.00031) * 0.05 : 0) + hoverY * 0.14;
+      const yaw = baseYaw + (idle ? Math.sin(t * 0.00033) * 0.085 : 0) + hoverX * 0.1;
+      const pitch = basePitch + (idle ? Math.sin(t * 0.00027) * 0.03 : 0) + hoverY * 0.06;
 
       const cyw = Math.cos(yaw);
       const syw = Math.sin(yaw);
       const cp = Math.cos(pitch);
       const sp = Math.sin(pitch);
-      const D = 3.0;
-      const R = Math.min(w, h * 0.8) * 0.4;
-      const k = R / 184;
+      const D = 3.2;
+      const R = Math.min(w, h * 0.8) * 0.46;
+      const uScale = R / 194;
       const cx = w * 0.5;
-      const cy = h * 0.435;
+      const cy = h * 0.45;
 
       const project = (x: number, y: number, z: number) => {
         const x1 = x * cyw + z * syw;
@@ -415,71 +633,145 @@ export const PointCloudPortrait: React.FC<PointCloudPortraitProps> = ({
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
+
+      // 1) Ambient holographic aura behind the figure
       ctx.globalCompositeOperation = 'lighter';
+      const aura = ctx.createRadialGradient(cx, cy - 0.12 * R, 0, cx, cy - 0.12 * R, 1.35 * R);
+      aura.addColorStop(0, 'rgba(56,189,248,0.11)');
+      aura.addColorStop(0.55, 'rgba(56,189,248,0.04)');
+      aura.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = aura;
+      ctx.fillRect(0, 0, w, h);
+      const auraWarm = ctx.createRadialGradient(
+        cx + 0.4 * R,
+        cy + 0.32 * R,
+        0,
+        cx + 0.4 * R,
+        cy + 0.32 * R,
+        0.9 * R
+      );
+      auraWarm.addColorStop(0, 'rgba(251,191,36,0.06)');
+      auraWarm.addColorStop(1, 'rgba(251,191,36,0)');
+      ctx.fillStyle = auraWarm;
+      ctx.fillRect(0, 0, w, h);
 
-      const scanY = idle ? ((t * 0.00018) % 1) * 2.8 - 1.5 : 0.1;
-
-      // Holographic orbit ring around the torso
-      for (let i = 0; i < 120; i++) {
-        const th = (i / 120) * Math.PI * 2;
+      // 2) Holographic orbit ring around the bust
+      for (let i = 0; i < 100; i++) {
+        const th = (i / 100) * Math.PI * 2;
+        const front = Math.sin(th) > 0;
         const [x, y, sc] = project(
           Math.cos(th) * 0.8,
-          0.84 + Math.sin(th) * 0.13,
-          Math.sin(th) * 0.42 - 0.12
+          0.88 + Math.sin(th) * 0.1,
+          Math.sin(th) * 0.36
         );
-        const tw = 0.5 + 0.5 * Math.sin(th * 3 + t * 0.001);
-        const sprite = sprites[Math.sin(th) > 0 ? 10 : 16];
-        if (!sprite) continue;
-        const s = (3.0 + tw * 2.2) * sc * k;
-        ctx.globalAlpha = 0.35 + 0.45 * tw;
+        const tw = 0.5 + 0.5 * Math.sin(th * 3 + (idle ? t * 0.001 : 0));
+        const sprite = front ? glowCyan : glowAmber;
+        const s = (11 + tw * 6) * sc * uScale;
+        ctx.globalAlpha = (front ? 0.5 : 0.42) + 0.35 * tw;
         ctx.drawImage(sprite, x - s / 2, y - s / 2, s, s);
       }
 
-      // Floating ambient dust particles in 3D space
-      for (let i = 0; i < 50; i++) {
+      // 3) Floating ambient dust particles in 3D space
+      for (let i = 0; i < 40; i++) {
         const a = i * 12.9898;
-        const bx = Math.sin(a) * 1.15;
-        const bz = Math.cos(a * 1.7) * 0.6;
-        const by =
-          ((((Math.sin(a * 2.3) + 1) * 0.5 + t * 0.00002 * (0.3 + (i % 5) * 0.1)) % 1) * 2) - 1.05;
+        const bx = Math.sin(a) * 1.12;
+        const bz = Math.cos(a * 1.7) * 0.55;
+        const drift = idle ? t * 0.000018 * (0.3 + (i % 5) * 0.1) : 0;
+        const by = ((((Math.sin(a * 2.3) + 1) * 0.5 + drift) % 1) * 2) - 1.05;
         const [x, y, sc] = project(bx, by, bz);
-        const tw = 0.4 + 0.6 * Math.abs(Math.sin(a + t * 0.0007));
-        const sprite = sprites[i % 3 === 0 ? 15 : 8];
-        if (!sprite) continue;
-        const s = (3.5 + tw * 3) * sc * k;
-        ctx.globalAlpha = 0.16 + 0.22 * tw;
+        const tw = 0.4 + 0.6 * Math.abs(Math.sin(a + (idle ? t * 0.0007 : 0)));
+        const sprite = i % 3 === 0 ? glowAmber : glowCyan;
+        const s = (7 + tw * 5) * sc * uScale;
+        ctx.globalAlpha = 0.14 + 0.2 * tw;
         ctx.drawImage(sprite, x - s / 2, y - s / 2, s, s);
       }
 
-      // Main point cloud
-      const { us, vs, zs, ls, ws, cols } = points;
-      for (let i = 0; i < us.length; i++) {
+      // 4) Base point cloud — crisp photo-coloured dots (source-over keeps facial features readable)
+      const { us, vs, zs, ls, ds, rims, palIdx, sparkles } = points;
+      const count = us.length;
+      const scanY = idle ? ((t * 0.00014) % 1) * 2.6 - 1.3 : 0;
+      const scanBand = 0.14;
+      if (!projX || !projY || !projSc) return;
+      const px = projX;
+      const py = projY;
+      const ps = projSc;
+
+      ctx.globalCompositeOperation = 'source-over';
+      for (let i = 0; i < count; i++) {
         const u = us[i];
         const v = vs[i];
         const z = zs[i];
         const l = ls[i];
+        const dis = ds[i];
         const [x, y, sc, z2] = project(u, v, z);
-        const depthT = clamp((z2 + 0.35) / 0.85, 0, 1);
+        px[i] = x;
+        py[i] = y;
+        ps[i] = sc;
+
+        const depthT = clamp((z2 + 0.25) / 0.5, 0, 1);
         const dv = Math.abs(v - scanY);
-        const scan = dv < 0.16 ? 1 - dv / 0.16 : 0;
-        const scanB = scan * scan * 0.85;
-        const sprite = sprites[cols[i]];
+        const scan = idle && dv < scanBand ? (1 - dv / scanBand) : 0;
+        const scanB = scan * scan;
+        const rad = (0.94 + 0.62 * l) * sc * 0.68 * (0.5 + 0.5 * dis) * (1 + scanB * 0.1);
+        const sprite = crispSprites[palIdx[i]];
         if (!sprite) continue;
-        const wgt = ws[i];
-        const s = ((3.9 + 2.1 * l) * sc * (0.74 + 0.26 * depthT) + scanB * 2.5) * (0.86 + 0.14 * wgt) * k;
-        ctx.globalAlpha = clamp((0.42 + 0.44 * depthT + 0.2 * l) * wgt + scanB, 0, 1);
+        ctx.globalAlpha = clamp((0.48 + 0.52 * dis) * (0.93 + 0.07 * depthT) + scanB * 0.16, 0, 1);
+        const drawSize = rad / CRISP_CORE_FRACTION;
+        ctx.drawImage(sprite, x - drawSize / 2, y - drawSize / 2, drawSize, drawSize);
+      }
+
+      // 5) Additive accents: rim light, sparkles, scan beam
+      ctx.globalCompositeOperation = 'lighter';
+
+      for (let i = 0; i < count; i++) {
+        const rim = rims[i];
+        if (rim <= 0) continue;
+        const dis = ds[i];
+        if (dis < 0.3) continue;
+        const x = px[i];
+        const y = py[i];
+        const sc = ps[i];
+        const l = ls[i];
+        const rad = (0.94 + 0.62 * l) * sc * 0.68 * (0.5 + 0.5 * dis);
+        const cyanSide = us[i] < 0;
+        const sprite = cyanSide ? glowCyan : glowAmber;
+        const s = rad * 17 * uScale;
+        ctx.globalAlpha = clamp(rim * 0.36 * dis, 0, 1);
         ctx.drawImage(sprite, x - s / 2, y - s / 2, s, s);
       }
 
-      // Horizontal holo scan line
-      const scanScreenY = cy + scanY * 0.95 * R + 0.02 * R;
-      const grad = ctx.createLinearGradient(cx - R * 0.75, 0, cx + R * 0.75, 0);
-      grad.addColorStop(0, 'rgba(56,189,248,0)');
-      grad.addColorStop(0.5, 'rgba(125,211,252,0.30)');
-      grad.addColorStop(1, 'rgba(56,189,248,0)');
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = grad;
-      ctx.fillRect(cx - R * 0.75, scanScreenY, R * 1.5, Math.max(1, 1.2 * k));
+      for (let k = 0; k < sparkles.length; k++) {
+        const i = sparkles[k];
+        const x = px[i];
+        const y = py[i];
+        const sc = ps[i];
+        const twinkle = idle ? 0.5 + 0.5 * Math.sin(t * 0.0016 + k * 1.73) : 0.6;
+        const s = (14 + twinkle * 8) * sc * uScale;
+        ctx.globalAlpha = (0.1 + 0.18 * twinkle) * ds[i];
+        ctx.drawImage(glowIce, x - s / 2, y - s / 2, s, s);
+      }
+
+      if (idle) {
+        const scanScreenY = cy + scanY * 0.95 * R;
+        const edgeFade = 1 - smoothstep(0.92, 1.25, Math.abs(scanY));
+        if (edgeFade > 0.01) {
+          const grad = ctx.createLinearGradient(cx - R * 0.82, 0, cx + R * 0.82, 0);
+          grad.addColorStop(0, 'rgba(56,189,248,0)');
+          grad.addColorStop(0.5, `rgba(125,211,252,${0.34 * edgeFade})`);
+          grad.addColorStop(1, 'rgba(56,189,248,0)');
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = grad;
+          ctx.fillRect(cx - R * 0.82, scanScreenY - 0.9, R * 1.64, 1.8);
+          // soft band glow
+          const band = ctx.createLinearGradient(0, scanScreenY - 12 * uScale, 0, scanScreenY + 12 * uScale);
+          band.addColorStop(0, 'rgba(56,189,248,0)');
+          band.addColorStop(0.5, `rgba(56,189,248,${0.07 * edgeFade})`);
+          band.addColorStop(1, 'rgba(56,189,248,0)');
+          ctx.fillStyle = band;
+          ctx.fillRect(cx - R * 0.82, scanScreenY - 12 * uScale, R * 1.64, 24 * uScale);
+        }
+      }
 
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
@@ -489,9 +781,10 @@ export const PointCloudPortrait: React.FC<PointCloudPortraitProps> = ({
       if (disposed) return;
       raf = requestAnimationFrame(frame);
       if (!isReady || reduced || !visible || document.hidden) return;
-      // Cap the paint rate at ~60fps to save CPU on high-refresh displays
-      if (t - lastDraw < 16) return;
+      // Cap the paint rate to save CPU/battery on high-refresh displays and mobile
+      if (t - lastDraw < frameGap) return;
       lastDraw = t;
+      lastTime = t;
       hoverX += (targetHoverX - hoverX) * 0.08;
       hoverY += (targetHoverY - hoverY) * 0.08;
       draw(t);
@@ -499,7 +792,7 @@ export const PointCloudPortrait: React.FC<PointCloudPortraitProps> = ({
 
     const onMotionChange = (e: MediaQueryListEvent) => {
       reduced = e.matches;
-      if (reduced && isReady) draw(6800);
+      if (reduced && isReady) draw(0);
     };
 
     const onVisibility = () => {
@@ -513,9 +806,9 @@ export const PointCloudPortrait: React.FC<PointCloudPortraitProps> = ({
         const dy = e.clientY - lastY;
         lastX = e.clientX;
         lastY = e.clientY;
-        baseYaw = clamp(baseYaw + dx * 0.0075, -1.05, 1.05);
-        basePitch = clamp(basePitch + dy * 0.004, -0.35, 0.4);
-        if (reduced && isReady) draw(6800);
+        baseYaw = clamp(baseYaw + dx * 0.0065, -0.55, 0.55);
+        basePitch = clamp(basePitch + dy * 0.0035, -0.22, 0.26);
+        if (reduced && isReady) draw(0);
         return;
       }
       if (e.pointerType === 'touch') return;
@@ -553,14 +846,14 @@ export const PointCloudPortrait: React.FC<PointCloudPortraitProps> = ({
       targetHoverY = 0;
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      const step = 0.12;
-      if (e.key === 'ArrowLeft') baseYaw = clamp(baseYaw - step, -1.05, 1.05);
-      else if (e.key === 'ArrowRight') baseYaw = clamp(baseYaw + step, -1.05, 1.05);
-      else if (e.key === 'ArrowUp') basePitch = clamp(basePitch - step * 0.5, -0.35, 0.4);
-      else if (e.key === 'ArrowDown') basePitch = clamp(basePitch + step * 0.5, -0.35, 0.4);
+      const step = 0.14;
+      if (e.key === 'ArrowLeft') baseYaw = clamp(baseYaw - step, -0.55, 0.55);
+      else if (e.key === 'ArrowRight') baseYaw = clamp(baseYaw + step, -0.55, 0.55);
+      else if (e.key === 'ArrowUp') basePitch = clamp(basePitch - step * 0.5, -0.22, 0.26);
+      else if (e.key === 'ArrowDown') basePitch = clamp(basePitch + step * 0.5, -0.22, 0.26);
       else return;
       e.preventDefault();
-      if (reduced && isReady) draw(6800);
+      if (reduced && isReady) draw(0);
     };
 
     wrap.addEventListener('pointermove', onPointerMove);
@@ -575,7 +868,8 @@ export const PointCloudPortrait: React.FC<PointCloudPortraitProps> = ({
 
     const ro = new ResizeObserver(() => {
       if (!applySize()) return;
-      if (isReady && reduced) draw(6800);
+      // Resizing clears the canvas backing store — repaint immediately
+      if (isReady) draw(reduced ? 0 : lastTime);
     });
     ro.observe(wrap);
 
@@ -596,17 +890,22 @@ export const PointCloudPortrait: React.FC<PointCloudPortraitProps> = ({
     const start = () => {
       if (disposed || started) return;
       started = true;
-      sprites = buildSprites();
       const cloud = buildPoints(img);
-      if (!cloud || sprites.length === 0) {
+      if (!cloud) {
         setFailed(true);
         return;
       }
+      crispSprites = cloud.palette.map(makeCrispSprite);
+      glowCyan = makeGlowSprite(CYAN);
+      glowAmber = makeGlowSprite(AMBER);
+      glowIce = makeGlowSprite(ICE);
       points = cloud;
+      projX = new Float32Array(cloud.us.length);
+      projY = new Float32Array(cloud.us.length);
+      projSc = new Float32Array(cloud.us.length);
       applySize();
       isReady = true;
-      draw(reduced ? 6800 : 4200);
-      // The first frame is already painted on the canvas before React reveals it
+      draw(reduced ? 0 : lastTime);
       setReady(true);
       onReadyRef.current?.(cloud.us.length);
     };
