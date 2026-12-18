@@ -39,7 +39,7 @@ export const EducationSection: React.FC<EducationSectionProps> = ({ language }) 
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: index * 0.15 }}
-              className="rounded-2xl glass-card p-6 sm:p-7 border border-slate-200 dark:border-white/5 border-l-4 border-l-emerald-500 hover:border-emerald-500/40 glass-card-hover flex flex-col justify-between"
+              className="rounded-2xl glass-card p-6 sm:p-7 border border-slate-200 dark:border-white/5 border-s-4 border-s-emerald-500 hover:border-emerald-500/40 glass-card-hover flex flex-col justify-between"
             >
               <div>
                 {/* TOP ROW BADGES */}
@@ -81,7 +81,7 @@ export const EducationSection: React.FC<EducationSectionProps> = ({ language }) 
               {/* GRADE HIGHLIGHT FOOTER */}
               <div className="mt-6 pt-4 border-t border-slate-200 dark:border-white/10 flex items-center justify-between">
                 <span className="text-xs font-mono-code text-slate-600 dark:text-slate-400">{t.standing}</span>
-                <div className="text-right">
+                <div className="text-end">
                   <span className="text-sm font-bold neon-text-emerald bg-emerald-500/10 px-3 py-1 rounded-lg border border-emerald-500/30 inline-flex items-center gap-1.5 font-mono-code">
                     <Star className="w-3.5 h-3.5 fill-emerald-500 text-emerald-500 dark:fill-emerald-400 dark:text-emerald-400" />
                     {isAr ? (edu.gradeAr || edu.grade) : edu.grade}

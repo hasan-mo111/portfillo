@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Make Tailwind's `dark:` variant follow our `.dark` class toggle instead of the OS preference */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   body {
     font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -157,6 +160,14 @@
 
   .screen-only-container {
     display: none !important;
+  }
+
+  #root,
+  #root > div {
+    background: #ffffff !important;
+    background-image: none !important;
+    min-height: 0 !important;
+    color: #000000 !important;
   }
 
   .avoid-break {

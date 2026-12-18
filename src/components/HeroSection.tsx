@@ -17,17 +17,18 @@ import {
   CheckCircle, 
   ArrowRight,
   ExternalLink,
-  Bot
+  Bot,
+  Github
 } from 'lucide-react';
 import { motion } from 'motion/react';
 
 interface HeroSectionProps {
   language: Language;
-  onPrintCV: () => void;
+  onDownloadCV: () => void;
   onOpenCVModal: () => void;
 }
 
-export const HeroSection: React.FC<HeroSectionProps> = ({ language, onPrintCV, onOpenCVModal }) => {
+export const HeroSection: React.FC<HeroSectionProps> = ({ language, onDownloadCV, onOpenCVModal }) => {
   const t = TRANSLATIONS[language].hero;
   const isAr = language === 'ar';
 
@@ -144,6 +145,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ language, onPrintCV, o
                 <Instagram className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                 <span>@{PERSONAL_INFO.instagram}</span>
               </a>
+              <a
+                href={PERSONAL_INFO.githubUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 hover:border-sky-500/40 text-slate-800 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-300 transition-colors shadow-xs font-mono-code"
+              >
+                <Github className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+                <span>GitHub</span>
+              </a>
             </motion.div>
 
             {/* ACTION BUTTONS */}
@@ -154,7 +164,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ language, onPrintCV, o
               className="flex flex-wrap items-center gap-3 pt-2"
             >
               <button
-                onClick={onPrintCV}
+                onClick={onDownloadCV}
                 className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl font-bold text-sm text-amber-800 dark:text-amber-400 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 shadow-md active:scale-95 transition-all cursor-pointer"
               >
                 <Download className="w-4 h-4" />
@@ -224,7 +234,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ language, onPrintCV, o
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white font-mono-code">{isAr ? PERSONAL_INFO.nameArabic : PERSONAL_INFO.name}</h3>
+                    <div className="text-lg font-bold text-slate-900 dark:text-white font-mono-code">{isAr ? PERSONAL_INFO.nameArabic : PERSONAL_INFO.name}</div>
                     <span className="text-xs px-2 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-arabic">
                       {isAr ? PERSONAL_INFO.name : PERSONAL_INFO.nameArabic}
                     </span>
@@ -285,7 +295,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ language, onPrintCV, o
                   <Award className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                   <span>{isAr ? "التميز الأكاديمي والشهادات" : "Key Academic Standing & Credentials"}</span>
                 </div>
-                <div className="glass-card rounded-xl p-3 border border-slate-200 dark:border-white/5 text-[11px] text-slate-700 dark:text-slate-300 space-y-1.5 border-l-4 border-l-emerald-500 shadow-xs">
+                <div className="glass-card rounded-xl p-3 border border-slate-200 dark:border-white/5 text-[11px] text-slate-700 dark:text-slate-300 space-y-1.5 border-s-4 border-s-emerald-500 shadow-xs">
                   <div className="flex items-center justify-between text-slate-900 dark:text-white font-semibold">
                     <div className="flex items-center gap-1.5">
                       <CheckCircle className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
@@ -306,7 +316,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ language, onPrintCV, o
                   <Terminal className="w-3 h-3 text-sky-600 dark:text-sky-400" /> $ print --mode=single-page-a4
                 </span>
                 <button 
-                  onClick={onPrintCV}
+                  onClick={onDownloadCV}
                   className="text-amber-700 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-300 text-[10px] bg-amber-500/10 hover:bg-amber-500/20 px-2.5 py-1 rounded-lg border border-amber-500/40 cursor-pointer font-bold transition-all"
                 >
                   {isAr ? "تنفيذ" : "EXECUTE"}

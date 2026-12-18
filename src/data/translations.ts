@@ -12,6 +12,7 @@ export interface TranslationDictionary {
     downloadCV: string;
     toggleTheme: string;
     langToggle: string;
+    toggleMenu: string;
   };
   hero: {
     availableBadge: string;
@@ -32,12 +33,15 @@ export interface TranslationDictionary {
     subtitle: string;
     visitPlatform: string;
     technologies: string;
+    techStack: string;
+    milestonesHeader: string;
   };
   education: {
     badge: string;
     title: string;
     subtitle: string;
     academicStanding: string;
+    standing: string;
   };
   projects: {
     badge: string;
@@ -51,11 +55,15 @@ export interface TranslationDictionary {
     modalClose: string;
     featuresTitle: string;
     techTitle: string;
+    sourceCode: string;
+    liveDemo: string;
+    githubProfile: string;
   };
   skills: {
     badge: string;
     title: string;
     subtitle: string;
+    proficiencies: string;
   };
   terminal: {
     badge: string;
@@ -83,7 +91,16 @@ export interface TranslationDictionary {
     messagePlaceholder: string;
     charCount: string;
     sendBtn: string;
+    sendingBtn: string;
     successMsg: string;
+    successSent: string;
+    errorMsg: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    yourEmailLabel: string;
+    yourEmailPlaceholder: string;
+    githubLabel: string;
+    whatsappLabel: string;
     copyTooltip: string;
     copiedTooltip: string;
   };
@@ -105,10 +122,11 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       previewCV: "A4 CV Preview",
       downloadCV: "Download CV",
       toggleTheme: "Toggle Theme",
-      langToggle: "العربية"
+      langToggle: "العربية",
+      toggleMenu: "Toggle navigation menu"
     },
     hero: {
-      availableBadge: "AVAILABLE FOR ROBOTICS RESEARCH & PRODUCTION ROLES",
+      availableBadge: "AVAILABLE FOR PROJECTS & FULL-TIME ROLES",
       titleGreeting: "Designing Intelligent Robots & Scalable Web Platforms",
       roleTag: "Robot Engineer & Full-Stack Developer",
       bio: "Passionate robotics and intelligent systems engineer and full-stack software developer with 3+ years of experience. Distinguished graduate of the National Centre for the Distinguished (NCD) and top-ranking 2nd-year undergraduate in Robotics Engineering (90% GPA). Highly proficient in combining SolidWorks CAD modeling, mathematical kinematics, embedded C++/IoT hardware, and scalable cloud architectures.",
@@ -125,13 +143,16 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       title: "Professional Experience",
       subtitle: "Proven experience building commercial fintech ecosystems, hardware-connected systems, and leading STEM academic instruction.",
       visitPlatform: "Visit tamoora-sy.com",
-      technologies: "Technologies:"
+      technologies: "Technologies:",
+      techStack: "Tech Stack:",
+      milestonesHeader: "Key Milestones & Impact"
     },
     education: {
       badge: "ACADEMIC FOUNDATION",
       title: "Education & Academics",
       subtitle: "Formal academic training at leading scientific institutions, focusing on robotics, control systems, and computational algorithms.",
-      academicStanding: "Academic Standing:"
+      academicStanding: "Academic Standing:",
+      standing: "Academic Standing:"
     },
     projects: {
       badge: "PORTFOLIO SHOWCASE",
@@ -144,12 +165,16 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       visitLive: "Visit Live Platform",
       modalClose: "Close",
       featuresTitle: "Key Architecture & Features",
-      techTitle: "Technology Stack & Tools"
+      techTitle: "Technology Stack & Tools",
+      sourceCode: "Source Code",
+      liveDemo: "Visit Live Platform",
+      githubProfile: "View GitHub Profile"
     },
     skills: {
       badge: "CAPABILITIES MATRIX",
       title: "Technical Skills & Engineering Toolkit",
-      subtitle: "Comprehensive technical proficiency across hardware prototyping, kinematics analysis, embedded programming, and modern full-stack development."
+      subtitle: "Comprehensive technical proficiency across hardware prototyping, kinematics analysis, embedded programming, and modern full-stack development.",
+      proficiencies: "core proficiencies"
     },
     terminal: {
       badge: "INTERACTIVE CONSOLE",
@@ -177,7 +202,16 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       messagePlaceholder: "Describe your project requirements, timeline, or engineering inquiry...",
       charCount: "characters",
       sendBtn: "Send Message",
+      sendingBtn: "Sending...",
       successMsg: "Email client launched! Thank you for reaching out.",
+      successSent: "Message sent! I'll get back to you within 24 hours.",
+      errorMsg: "Could not send right now. Please email me directly or try WhatsApp.",
+      nameLabel: "Your Name",
+      namePlaceholder: "e.g. Omar Al-Ahmad",
+      yourEmailLabel: "Your Email",
+      yourEmailPlaceholder: "you@company.com",
+      githubLabel: "GitHub Profile",
+      whatsappLabel: "WhatsApp Direct",
       copyTooltip: "Copy",
       copiedTooltip: "Copied!"
     },
@@ -197,10 +231,11 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       previewCV: "معاينة السيرة الذاتية A4",
       downloadCV: "تنزيل السيرة الذاتية",
       toggleTheme: "تبديل المظهر",
-      langToggle: "English"
+      langToggle: "English",
+      toggleMenu: "فتح قائمة التنقل"
     },
     hero: {
-      availableBadge: "متاح لمشاريع هندسة الروبوت وتطوير البرمجيات المتقدمة",
+      availableBadge: "متاح للمشاريع والوظائف النوعية",
       titleGreeting: "هندسة الروبوتات والأنظمة الذكية والمنصات السحابية",
       roleTag: "مهندس روبوت ومطور برمجيات شامل (Full-Stack)",
       bio: "مهندس روبوت وأنظمة ذكية ومطور برمجيات شامل بخبرة تتجاوز 3 سنوات. خريج المركز الوطني للمتميزين (NCD) وطالب في السنة الثانية بهندسة الروبوت والأنظمة الذكية بمعدل متميز 90%. أمتلك خبرة عملية واسعة تجمع بين النمذجة الميكانيكية ثلاثية الأبعاد (SolidWorks)، التحليل الحركي، الأنظمة المضمنة وإنترنت الأشياء (C++/IoT)، وتطوير منصات الويب السحابية المتكاملة والآمنة.",
@@ -217,13 +252,16 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       title: "الخبرات المهنية والعملية",
       subtitle: "سجل حافل في بناء المنصات المالية والاستثمارية السحابية، والأنظمة المرتبطة بالعتاد الصلب، والتدريب الأكاديمي المتقدم.",
       visitPlatform: "زيارة منصة طامورة tamoora-sy.com",
-      technologies: "التقنيات المستخدمة:"
+      technologies: "التقنيات المستخدمة:",
+      techStack: "التقنيات المستخدمة:",
+      milestonesHeader: "أبرز الإنجازات والأثر"
     },
     education: {
       badge: "المؤهلات والمسار الأكاديمي",
       title: "التعليم الأكاديمي والمؤهلات",
       subtitle: "تأهيل علمي ونوعي في أعرق الصروح العلمية التخصصية، بالتركيز على هندسة التحكم والروبوت والخوارزميات المعقدة.",
-      academicStanding: "المرتبة الأكاديمية:"
+      academicStanding: "المرتبة الأكاديمية:",
+      standing: "المرتبة الأكاديمية:"
     },
     projects: {
       badge: "معرض المشاريع والابتكارات",
@@ -236,12 +274,16 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       visitLive: "زيارة المنصة المباشرة",
       modalClose: "إغلاق",
       featuresTitle: "الميزات والمعمارية الهندسية",
-      techTitle: "مجموعة التقنيات والأدوات"
+      techTitle: "مجموعة التقنيات والأدوات",
+      sourceCode: "الكود المصدري",
+      liveDemo: "زيارة المنصة المباشرة",
+      githubProfile: "زيارة حساب GitHub"
     },
     skills: {
       badge: "مصفوفة الكفاءات",
       title: "المهارات التقنية والأدوات الهندسية",
-      subtitle: "شغف وإتقان عبر طيف واسع يشمل النمذجة ثلاثية الأبعاد، برمجة المتحكمات، إنترنت الأشياء، وتطوير الأنظمة السحابية والواجهات الحديثة."
+      subtitle: "شغف وإتقان عبر طيف واسع يشمل النمذجة ثلاثية الأبعاد، برمجة المتحكمات، إنترنت الأشياء، وتطوير الأنظمة السحابية والواجهات الحديثة.",
+      proficiencies: "كفاءات أساسية"
     },
     terminal: {
       badge: "محاكي سطر الأوامر",
@@ -269,7 +311,16 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       messagePlaceholder: "يرجى وصف متطلبات المشروع، الجدول الزمني، أو الاستفسار الهندسي...",
       charCount: "حرف",
       sendBtn: "إرسال الرسالة",
+      sendingBtn: "جارٍ الإرسال...",
       successMsg: "تم تشغيل تطبيق البريد الإلكتروني بنجاح! شكراً لتواصلك.",
+      successSent: "تم إرسال الرسالة! سأرد عليك خلال 24 ساعة.",
+      errorMsg: "تعذّر الإرسال حالياً. راسلني مباشرة عبر البريد أو واتساب.",
+      nameLabel: "الاسم الكامل",
+      namePlaceholder: "مثال: عمر الأحمد",
+      yourEmailLabel: "بريدك الإلكتروني",
+      yourEmailPlaceholder: "you@company.com",
+      githubLabel: "حساب GitHub",
+      whatsappLabel: "واتساب مباشر",
       copyTooltip: "نسخ",
       copiedTooltip: "تم النسخ!"
     },

@@ -39,13 +39,13 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ language }
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: index * 0.15 }}
-              className={`rounded-2xl glass-card p-6 sm:p-8 border ${
+              className={`rounded-2xl glass-card p-6 sm:p-8 border overflow-hidden ${
                 exp.featured ? 'border-amber-500/40 shadow-lg border-t-2 border-t-[#f59e0b]' : 'border-slate-200 dark:border-white/5'
               } glass-card-hover relative overflow-hidden`}
             >
               {exp.featured && (
-                <div className="absolute top-0 right-0">
-                  <div className="bg-amber-500/20 border-b border-l border-amber-500/30 text-amber-800 dark:text-amber-300 font-mono-code text-[10px] font-bold px-4 py-1 rounded-bl-xl shadow-xs uppercase tracking-wider flex items-center gap-1 backdrop-blur-md">
+                <div className="absolute top-0 end-0">
+                  <div className="bg-amber-500/20 border-b border-s border-amber-500/30 text-amber-800 dark:text-amber-300 font-mono-code text-[10px] font-bold px-4 py-1 rounded-es-xl shadow-xs uppercase tracking-wider flex items-center gap-1 backdrop-blur-md">
                     <Sparkles className="w-3 h-3 text-amber-600 dark:text-amber-400" /> 
                     <span>{isAr ? "منصة إنتاجية حية" : "Production Platform"}</span>
                   </div>
@@ -68,12 +68,12 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ language }
                     <span className="text-slate-500 dark:text-slate-400 text-xs font-normal font-arabic">
                       ({isAr ? exp.company : exp.companyAr})
                     </span>
-                    {exp.id === 'exp-1' && (
+                    {exp.websiteUrl && (
                       <a 
-                        href="https://tamoora-sy.com" 
+                        href={exp.websiteUrl} 
                         target="_blank" 
                         rel="noreferrer" 
-                        className="inline-flex items-center gap-1 text-xs text-sky-600 dark:text-sky-400 hover:underline ml-2"
+                        className="inline-flex items-center gap-1 text-xs text-sky-600 dark:text-sky-400 hover:underline ms-2"
                       >
                         <span>tamoora-sy.com</span>
                         <ExternalLink className="w-3 h-3" />
@@ -111,7 +111,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ language }
 
               {/* TECH STACK BADGES */}
               <div className="pt-4 border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center gap-2">
-                <span className="text-xs font-mono-code text-slate-600 dark:text-slate-400 mr-2 flex items-center gap-1">
+                <span className="text-xs font-mono-code text-slate-600 dark:text-slate-400 me-2 flex items-center gap-1">
                   <Terminal className="w-3 h-3 text-amber-600 dark:text-amber-400" /> {t.techStack}
                 </span>
                 {exp.technologies.map((tech, idx) => (

@@ -71,7 +71,12 @@ export const PERSONAL_INFO = {
   location: "Syria",
   locationArabic: "سوريا",
   avatarUrl: "/hasan_profile.jpg",
+  cvUrlEn: "/cv/Hasan-Mohamad-CV-EN.pdf",
+  cvUrlAr: "/cv/Hasan-Mohamad-CV-AR.pdf",
   tamooraUrl: "https://tamoora-sy.com",
+  github: "hasan-mo111",
+  githubUrl: "https://github.com/hasan-mo111",
+  whatsappUrl: "https://wa.me/963980490620",
   instagram: "hasan_ali_m0hamad",
   instagramUrl: "https://instagram.com/hasan_ali_m0hamad",
   shortProfile: "Passionate robotics & intelligent systems engineer and full-stack software developer with 3+ years of experience. Distinguished graduate of the National Centre for the Distinguished (NCD) and top-ranking 2nd-year undergraduate in Robotics Engineering (90% GPA). Highly proficient in combining SolidWorks CAD modeling, mathematical kinematics, embedded C++/IoT hardware, and scalable cloud applications.",
@@ -79,7 +84,7 @@ export const PERSONAL_INFO = {
   stats: [
     { label: "Academic Standing", labelAr: "المعدل الأكاديمي", value: "90% GPA", detail: "Robotics & Intelligent Systems", detailAr: "هندسة الروبوت والأنظمة الذكية" },
     { label: "Experience", labelAr: "سنوات الخبرة", value: "3+ Years", detail: "Robotics, IoT & Full-Stack", detailAr: "روبوت، إنترنت أشياء، وبرمجيات" },
-    { label: "Engineered Systems", labelAr: "الأنظمة المنجزة", value: "7+ Projects", detail: "Hardware & Production Web", detailAr: "أنظمة عتادية ومنصات سحابية" },
+    { label: "Engineered Systems", labelAr: "الأنظمة المنجزة", value: "10+ Projects", detail: "Hardware & Production Web", detailAr: "أنظمة عتادية ومنصات سحابية" },
     { label: "Honors & Certifications", labelAr: "الجوائز والشهادات", value: "3 Awards", detail: "NCD, SCS & Omega Institute", detailAr: "مركز المتميزين والمعلوماتية وأوميغا" }
   ]
 };
@@ -281,6 +286,63 @@ export const PROJECTS_LIST: ProjectItem[] = [
     demoUrl: "https://tamoora-sy.com"
   },
   {
+    id: "proj-aetheron",
+    title: "Aetheron Core — Quant Trading Engine",
+    titleAr: "Aetheron Core — محرك التداول الكمي المستقل",
+    category: "Software",
+    type: "Autonomous Trading Backend & Streaming Engine",
+    typeAr: "خادم تداول كمي مستقل ومحرك بث فوري",
+    year: "2026",
+    description: "Autonomous quantitative trading backend that ingests MT5 tick feeds over WebSocket, persists candles to Supabase, computes indicators server-side, and streams signals to clients over SSE with strict read-only client isolation.",
+    descriptionAr: "خادم تداول كمي مستقل يستقبل تدفقات أسعار MT5 عبر WebSocket، ويخزن الشموع في Supabase، ويحسب المؤشرات على الخادم، ويبث الإشارات للعملاء عبر SSE مع عزل تام للعميل (قراءة فقط).",
+    features: [
+      "MT5 WebSocket market aggregator with write-behind candle persistence to Supabase",
+      "Strategy engine: 50-day Donchian breakout, ATR(20) sizing, 20-day trailing stop, scale-out at +1×ATR",
+      "Server-side indicator pipeline rehydrating 100 daily candles at startup",
+      "Hardened HTTP API: SSE price & execution streams, freemium quotas, no client trade endpoint"
+    ],
+    featuresAr: [
+      "مجمّع بيانات سوق MT5 عبر WebSocket مع كتابة الشموع إلى Supabase",
+      "محرك استراتيجية: اختراق 50 يوماً (Donchian)، حجم مراكز ATR(20)، وقف متحرك 20 يوماً، وجني أرباح جزئي عند +1×ATR",
+      "خط مؤشرات على الخادم يعيد تحميل 100 شمعة يومية عند الإقلاع",
+      "واجهة API محصّنة: بث الأسعار والتنفيذات عبر SSE، حصص مجانية، وبلا أي نقطة أمر تداول من العميل"
+    ],
+    techStack: ["Node.js", "JavaScript", "Supabase", "PostgreSQL", "SSE", "WebSocket", "MT5 Bridge", "Docker"],
+    highlightMetric: "Autonomous Quant Engine",
+    highlightMetricAr: "محرك كمي مستقل",
+    badgeColor: "sky",
+    githubUrl: "https://github.com/hasan-mo111/paper-trading-streaming-engine"
+  },
+  {
+    id: "proj-namir",
+    title: "Namir — Second-Hand Marketplace",
+    titleAr: "النمير — منصة محلات البالة والألبسة المستعملة",
+    category: "Software",
+    type: "Location-Based Marketplace Platform",
+    typeAr: "منصة سوقية قائمة على الموقع الجغرافي",
+    year: "2026",
+    description: "Syrian marketplace connecting thrift, boutique, and vintage clothing shops across governorates — with GPS-accurate store discovery, smart filters, seasonal offers, ratings, and direct WhatsApp contact.",
+    descriptionAr: "منصة سورية تجمع محلات البالة والملابس المستعملة والفنتج في المحافظات، مع تحديد موقع المحلات بدقة عبر GPS، فلاتر ذكية، عروض موسمية، تقييمات، وتواصل مباشر مع صاحب المحل عبر واتساب.",
+    features: [
+      "Interactive GPS store locator for accurate in-app store discovery",
+      "Admin-managed seasonal offers and smart category filters",
+      "Ratings & reviews plus direct WhatsApp contact with shop owners",
+      "Bilingual responsive TypeScript frontend, deployed live on Vercel"
+    ],
+    featuresAr: [
+      "محدد مواقع تفاعلي عبر GPS لاكتشاف المحلات بدقة",
+      "عروض موسمية تُدار من لوحة الإدارة مع فلاتر تصنيف ذكية",
+      "تقييمات ومراجعات وتواصل مباشر مع أصحاب المحلات عبر واتساب",
+      "واجهة TypeScript متجاوبة ثنائية اللغة، منشورة مباشرة على Vercel"
+    ],
+    techStack: ["Next.js", "TypeScript", "Tailwind CSS", "Geolocation API", "Vercel"],
+    highlightMetric: "Live in Production",
+    highlightMetricAr: "منصة حية",
+    badgeColor: "sky",
+    demoUrl: "https://namir-phi.vercel.app",
+    githubUrl: "https://github.com/hasan-mo111/namir"
+  },
+  {
     id: "proj-spherical-arm",
     title: "Spherical Robotic Arm",
     titleAr: "الذراع الروبوتية ذات الإحداثيات الكروية (3-DOF)",
@@ -360,6 +422,34 @@ export const PROJECTS_LIST: ProjectItem[] = [
     highlightMetric: "Dual-Mode Autonomous Navigation",
     highlightMetricAr: "ملاحة ذاتية مزدوجة",
     badgeColor: "emerald"
+  },
+  {
+    id: "proj-pickup",
+    title: "Pickup — Restaurant Ordering & QR Menu",
+    titleAr: "بيكب — طلب مباشر وقائمة QR للمطاعم",
+    category: "Software",
+    type: "Restaurant Ordering & QR Menu Website",
+    typeAr: "موقع طلب مباشر وقائمة QR للمطاعم",
+    year: "2026",
+    description: "Fast, mobile-first ordering website and scannable QR menu built for Shawarma Set Alsham & Bistro (Jumeirah, Dubai) — direct ordering with zero marketplace commission.",
+    descriptionAr: "موقع طلب سريع ومخصص للهواتف مع قائمة QR قابلة للمسح لمطعم شاورما ست الشام وبيسترو (جميرا، دبي) — طلبات مباشرة دون عمولات المنصات الوسيطة.",
+    features: [
+      "Scannable QR menu optimized for in-restaurant dine-in tables",
+      "Mobile-first direct ordering flow with instant cart and item options",
+      "Zero-commission direct order handoff for the restaurant",
+      "Lightweight static delivery with fast first paint on mobile networks"
+    ],
+    featuresAr: [
+      "قائمة QR قابلة للمسح مخصصة لطاولات المطعم",
+      "تجربة طلب مباشرة سريعة على الهاتف مع سلة فورية وخيارات للأصناف",
+      "طلب مباشر بدون عمولات للمطعم",
+      "تسليم خفيف وسريع الاستجابة على شبكات الهاتف"
+    ],
+    techStack: ["HTML5", "JavaScript", "Responsive UI", "QR Menu", "WhatsApp Ordering"],
+    highlightMetric: "Live Client Project",
+    highlightMetricAr: "مشروع عميل حي",
+    badgeColor: "amber",
+    githubUrl: "https://github.com/hasan-mo111/pickup"
   },
   {
     id: "proj-ecommerce-store",

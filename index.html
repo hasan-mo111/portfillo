@@ -3,18 +3,97 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hasan Mohamad | Robot Engineer & Full-Stack Developer</title>
-    <meta name="description" content="Portfolio and Resume of Hasan Mohamad (حسن محمد) - Robot Engineer & Full-Stack Developer specializing in AI, IoT, and Next.js / NestJS systems." />
-    <meta property="og:title" content="Hasan Mohamad | Robot Engineer & Full-Stack Developer" />
-    <meta property="og:description" content="AI and robotics enthusiast & full-stack software engineer." />
+    <title>Hasan Mohamad | Robotics Engineer &amp; Full-Stack Developer</title>
+    <meta name="description" content="Portfolio of Hasan Mohamad (حسن محمد) — Robotics &amp; Intelligent Systems engineer and Full-Stack developer building SolidWorks/C++ IoT hardware and Next.js / NestJS production platforms." />
+    <meta name="author" content="Hasan Mohamad" />
+    <meta name="theme-color" content="#0b1329" />
+    <link rel="canonical" href="https://portfillo-hasan.vercel.app/" />
+
+    <!-- Icons & PWA -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="/favicon-16x16.png" sizes="16x16" type="image/png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Hasan Mohamad" />
+
+    <!-- Open Graph -->
     <meta property="og:type" content="website" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <meta property="og:url" content="https://portfillo-hasan.vercel.app/" />
+    <meta property="og:site_name" content="Hasan Mohamad Portfolio" />
+    <meta property="og:title" content="Hasan Mohamad | Robotics Engineer &amp; Full-Stack Developer" />
+    <meta property="og:description" content="Robotics &amp; intelligent systems engineer and full-stack developer — SolidWorks CAD, embedded C++/IoT, Next.js &amp; NestJS production platforms. Based in Syria." />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="ar_AR" />
+    <meta property="og:image" content="https://portfillo-hasan.vercel.app/og-image.png" />
+    <meta property="og:image:secure_url" content="https://portfillo-hasan.vercel.app/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Hasan Mohamad — Robotics Engineer &amp; Full-Stack Developer" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Hasan Mohamad | Robotics Engineer &amp; Full-Stack Developer" />
+    <meta name="twitter:description" content="SolidWorks CAD, embedded C++/IoT hardware, and Next.js / NestJS production platforms." />
+    <meta name="twitter:image" content="https://portfillo-hasan.vercel.app/og-image.png" />
+    <meta name="twitter:image:alt" content="Hasan Mohamad — Robotics Engineer &amp; Full-Stack Developer" />
+
+    <!-- Structured data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Hasan Mohamad",
+        "alternateName": "حسن محمد",
+        "url": "https://portfillo-hasan.vercel.app/",
+        "image": "https://portfillo-hasan.vercel.app/og-image.png",
+        "jobTitle": "Robotics Engineer & Full-Stack Developer",
+        "description": "Robotics and intelligent systems engineer and full-stack developer specializing in SolidWorks CAD, kinematics, embedded C++/IoT, and Next.js / NestJS production platforms.",
+        "email": "mailto:hassan0980490620@gmail.com",
+        "telephone": "+963980490620",
+        "address": { "@type": "PostalAddress", "addressCountry": "SY" },
+        "alumniOf": [
+          { "@type": "CollegeOrUniversity", "name": "Faculty of Mechanical & Electrical Engineering — Tishreen University" },
+          { "@type": "EducationalOrganization", "name": "National Centre for the Distinguished (NCD)" }
+        ],
+        "knowsAbout": [
+          "Robotics", "SolidWorks CAD", "Kinematics", "Embedded Systems", "Internet of Things",
+          "Next.js", "NestJS", "TypeScript", "Python", "Machine Learning", "PostgreSQL", "Docker"
+        ],
+        "sameAs": [
+          "https://github.com/hasan-mo111",
+          "https://instagram.com/hasan_ali_m0hamad",
+          "https://tamoora-sy.com"
+        ]
+      }
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- Restore saved theme/language before first paint (avoids flash) -->
+    <script>
+      (function () {
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var lang = params.get('lang') || localStorage.getItem('portfolio-lang');
+          var theme = localStorage.getItem('portfolio-theme');
+          if (lang === 'ar' || lang === 'en') {
+            document.documentElement.lang = lang;
+            document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+          }
+          if (theme === 'light') document.documentElement.classList.remove('dark');
+          if (theme === 'dark') document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body class="bg-[#0b1329] text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-
