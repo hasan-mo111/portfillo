@@ -145,7 +145,7 @@ export const ProjectsGallery: React.FC<ProjectsGalleryProps> = ({ language }) =>
                   }}
                   role="button"
                   tabIndex={0}
-                  aria-label={`${txt.title} — ${t.viewSpecs}`}
+                  aria-haspopup="dialog"
                   className="group rounded-2xl glass-card p-6 border border-slate-200 dark:border-white/5 hover:border-amber-500/40 glass-card-hover cursor-pointer flex flex-col justify-between relative overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                 >
                   {/* Glow bar on top of card */}

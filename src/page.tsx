@@ -19,12 +19,12 @@ const META = {
   en: {
     title: 'Hasan Mohamad | Robotics Engineer & Full-Stack Developer',
     description:
-      'Portfolio of Hasan Mohamad (حسن محمد) — Robotics & Intelligent Systems engineer and Full-Stack developer building SolidWorks/C++ IoT hardware and Next.js / NestJS production platforms.',
+      'Portfolio of Hasan Mohamad (حسن محمد) — Robotics & Intelligent Systems engineer and Full-Stack developer crafting 3D web experiences, SolidWorks/C++ IoT hardware and Next.js / NestJS production platforms.',
   },
   ar: {
     title: 'حسن محمد | مهندس روبوتات ومطور برمجيات شامل',
     description:
-      'بورتفوليو حسن محمد — مهندس روبوتات وأنظمة ذكية ومطور برمجيات شامل: نمذجة SolidWorks، أنظمة C++/IoT المضمنة، ومنصات Next.js / NestJS الإنتاجية.',
+      'بورتفوليو حسن محمد — مهندس روبوتات وأنظمة ذكية ومطور برمجيات شامل: تجارب ويب ثلاثية الأبعاد، نمذجة SolidWorks، أنظمة C++/IoT المضمنة، ومنصات Next.js / NestJS الإنتاجية.',
   },
 };
 

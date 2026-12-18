@@ -58,6 +58,8 @@ export interface SkillCategory {
   titleAr: string;
   iconName: string;
   color: string;
+  /** Highlighted as the hero capability card (3D / immersive web) */
+  featured?: boolean;
   skills: { name: string; level: number; tag?: string; tagAr?: string }[];
 }
 
@@ -202,6 +204,20 @@ export const EXPERIENCE_LIST: ExperienceItem[] = [
 ];
 
 export const SKILL_CATEGORIES: SkillCategory[] = [
+  {
+    title: "3D Web & Immersive Experiences",
+    titleAr: "الويب ثلاثي الأبعاد والتجارب الغامرة",
+    iconName: "Boxes",
+    color: "cyan",
+    featured: true,
+    skills: [
+      { name: "3D Canvas & Point-Cloud Rendering", level: 94, tag: "Real-Time 3D Portrait", tagAr: "بورتريه ثلاثي الأبعاد فوري" },
+      { name: "Three.js / WebGL Experiences", level: 88, tag: "Immersive 3D Scenes", tagAr: "مشاهد ثلاثية الأبعاد غامرة" },
+      { name: "GLSL Shaders & Visual Effects", level: 86, tag: "Generative Visuals", tagAr: "مؤثرات بصرية توليدية" },
+      { name: "Motion Design & Micro-Interactions", level: 93, tag: "Motion / GSAP", tagAr: "الحركة والتفاعلات الدقيقة" },
+      { name: "Spatial UI/UX & 3D Landing Pages", level: 92, tag: "Signature Web Design", tagAr: "تصميم ويب استثنائي" }
+    ]
+  },
   {
     title: "Programming & Software",
     titleAr: "البرمجة وهندسة البرمجيات",

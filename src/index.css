@@ -110,6 +110,88 @@
   background-size: 30px 30px;
 }
 
+/* ============================================================
+   HOLOGRAPHIC 3D STAGE & IMMERSIVE UI
+   ============================================================ */
+.holo-stage-bg {
+  background:
+    radial-gradient(60% 42% at 50% 38%, rgba(56, 189, 248, 0.16), transparent 70%),
+    radial-gradient(45% 35% at 55% 62%, rgba(245, 158, 11, 0.10), transparent 70%),
+    linear-gradient(180deg, #070d20 0%, #060a17 100%);
+}
+
+.holo-grid {
+  background-image:
+    linear-gradient(to right, rgba(56, 189, 248, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.07) 1px, transparent 1px);
+  background-size: 36px 36px;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 44%, black 28%, transparent 84%);
+  mask-image: radial-gradient(ellipse at 50% 44%, black 28%, transparent 84%);
+}
+
+.holo-shine {
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.08) 42%,
+    rgba(125, 211, 252, 0.16) 50%,
+    rgba(255, 255, 255, 0.05) 58%,
+    transparent 80%
+  );
+  background-size: 250% 100%;
+  animation: holo-shine 7s ease-in-out infinite;
+}
+
+@keyframes holo-shine {
+  0%, 100% { background-position: 130% 0; }
+  50% { background-position: -30% 0; }
+}
+
+.holo-float {
+  animation: holo-float 5.5s ease-in-out infinite;
+}
+
+.holo-float-delayed {
+  animation: holo-float 6.5s ease-in-out -2.4s infinite;
+}
+
+@keyframes holo-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.cube-scene {
+  perspective: 760px;
+}
+
+.cube-spin {
+  position: relative;
+  transform-style: preserve-3d;
+  animation: cube-spin 16s linear infinite;
+}
+
+.cube-face {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(56, 189, 248, 0.6);
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(245, 158, 11, 0.06));
+  box-shadow: inset 0 0 22px rgba(56, 189, 248, 0.2);
+}
+
+@keyframes cube-spin {
+  0% { transform: rotateX(-22deg) rotateY(0deg); }
+  100% { transform: rotateX(-22deg) rotateY(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holo-shine,
+  .holo-float,
+  .holo-float-delayed,
+  .cube-spin {
+    animation: none;
+  }
+}
+
 /* 
   PRINT MEDIA STYLES (Clean Single-Page A4 Executive CV)
 */

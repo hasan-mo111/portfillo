@@ -26,6 +26,14 @@ export interface TranslationDictionary {
     profileSummary: string;
     gpaBadge: string;
     activeStatus: string;
+    holoLive: string;
+    holoScanning: string;
+    holoPoints: string;
+    dragHint: string;
+    cloudAria: string;
+    renderingCloud: string;
+    capabilitiesTitle: string;
+    credentialsTitle: string;
   };
   experience: {
     badge: string;
@@ -136,7 +144,15 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       contactMe: "Get in Touch",
       profileSummary: "Executive Profile & Metrics",
       gpaBadge: "90% Outstanding GPA",
-      activeStatus: "Ready for High-Impact Projects"
+      activeStatus: "Ready for High-Impact Projects",
+      holoLive: "LIVE 3D POINT-CLOUD SCAN",
+      holoScanning: "SCANNING",
+      holoPoints: "PTS",
+      dragHint: "Drag to rotate • Hover to tilt",
+      cloudAria: "Interactive 3D point-cloud portrait of Hasan Mohamad — drag or use arrow keys to rotate",
+      renderingCloud: "Rendering 3D point cloud…",
+      capabilitiesTitle: "Core Capability Matrix",
+      credentialsTitle: "Academic Standing & Credentials"
     },
     experience: {
       badge: "CAREER & TRACK RECORD",
@@ -173,7 +189,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     skills: {
       badge: "CAPABILITIES MATRIX",
       title: "Technical Skills & Engineering Toolkit",
-      subtitle: "Comprehensive technical proficiency across hardware prototyping, kinematics analysis, embedded programming, and modern full-stack development.",
+      subtitle: "Comprehensive technical proficiency across 3D immersive web experiences, hardware prototyping, kinematics analysis, embedded programming, and modern full-stack development.",
       proficiencies: "core proficiencies"
     },
     terminal: {
@@ -245,7 +261,15 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       contactMe: "تواصل معي مباشرة",
       profileSummary: "الملف التنفيذي والمؤشرات",
       gpaBadge: "معدل متميز 90%",
-      activeStatus: "جاهز للمشاريع النوعية والبحث العلمي"
+      activeStatus: "جاهز للمشاريع النوعية والبحث العلمي",
+      holoLive: "مسح مباشر بسحابة النقاط ثلاثية الأبعاد",
+      holoScanning: "جارٍ المسح",
+      holoPoints: "نقطة",
+      dragHint: "اسحب للتدوير • حرّك المؤشر للإمالة",
+      cloudAria: "بورتريه تفاعلي ثلاثي الأبعاد بالسحابة النقطية لحسن محمد — اسحب أو استخدم مفاتيح الأسهم للتدوير",
+      renderingCloud: "جارٍ توليد السحابة النقطية ثلاثية الأبعاد…",
+      capabilitiesTitle: "مصفوفة الكفاءات الأساسية",
+      credentialsTitle: "التميز الأكاديمي والشهادات"
     },
     experience: {
       badge: "المسار المهني والإنجازات",
@@ -282,7 +306,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     skills: {
       badge: "مصفوفة الكفاءات",
       title: "المهارات التقنية والأدوات الهندسية",
-      subtitle: "شغف وإتقان عبر طيف واسع يشمل النمذجة ثلاثية الأبعاد، برمجة المتحكمات، إنترنت الأشياء، وتطوير الأنظمة السحابية والواجهات الحديثة.",
+      subtitle: "شغف وإتقان عبر طيف واسع يشمل الويب ثلاثي الأبعاد والتجارب الغامرة، النمذجة الميكانيكية، برمجة المتحكمات، إنترنت الأشياء، وتطوير الأنظمة السحابية والواجهات الحديثة.",
       proficiencies: "كفاءات أساسية"
     },
     terminal: {
